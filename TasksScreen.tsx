@@ -1,66 +1,48 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
-
-interface ITask {
-  id: string;
-  activity: string;
-  date: string;
-  time: string;
-}
+import { FontAwesome5 } from '@expo/vector-icons';
+import { ITask } from './App'; // Importa a interface ITask de App.tsx
 
 interface TasksScreenProps {
-  setActiveScreen: (screen: 'addEditTask') => void;
+  setActiveScreen: (screen: 'main' | 'addEditTask') => void;
+  onEditTask: (task: ITask) => void;
+  tasks: ITask[];
 }
 
-const TasksScreen: React.FC<TasksScreenProps> = ({ setActiveScreen }) => {
-  const [tasks, setTasks] = useState<ITask[]>([
-    // Dados de exemplo
-    { id: '1', activity: 'Reunião famil', date: '15/08/25', time: '14h' },
-    { id: '2', activity: 'Churrasco', date: '12/09/25', time: '10h' },
-    { id: '3', activity: 'Aula de Proje', date: '12/07/25', time: '10h' },
-    { id: '4', activity: 'Pilates', date: '16/07/25', time: '19h' },
-    { id: '5', activity: 'Almoço namo', date: '22/07/25', time: '12h' },
-  ]);
-
-  const renderHeader = () => (
-    <View style={styles.tableHeader}>
-      <Text style={[styles.headerCell, { flex: 3 }]}>Atividades</Text>
-      <Text style={[styles.headerCell, { flex: 2 }]}>Data</Text>
-      <Text style={[styles.headerCell, { flex: 2 }]}>Hora</Text>
-    </View>
-  );
-
+const TasksScreen: React.FC<TasksScreenProps> = ({ setActiveScreen, onEditTask, tasks }) => {
   const renderItem = ({ item }: { item: ITask }) => (
-    <View style={styles.tableRow}>
-      <Text style={[styles.rowCell, { flex: 3 }]}>{item.activity}</Text>
-      <Text style={[styles.rowCell, { flex: 2 }]}>{item.date}</Text>
-      <Text style={[styles.rowCell, { flex: 2 }]}>{item.time}</Text>
-    </View>
-  );
-
-  // Componente de rodapé que contém o botão de adicionar
-  const renderFooter = () => (
     <TouchableOpacity
-      style={styles.addButton}
-      onPress={() => setActiveScreen('addEditTask')}
+      style={styles.taskItem}
+      onPress={() => onEditTask(item)}
     >
-      <Text style={styles.addButtonText}>Adicionar uma atividade</Text>
+      <View style={styles.taskTextContainer}>
+        <Text style={styles.taskName}>{item.activity}</Text>
+        <Text style={styles.taskTime}>{item.date} às {item.time}</Text>
+      </View>
+      <FontAwesome5 name="chevron-right" size={16} color="#ccc" />
     </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
-      {renderHeader()}
-      <FlatList
-        data={tasks}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-        style={styles.list}
-        // Adiciona o botão como um rodapé da lista
-        ListFooterComponent={renderFooter}
-        // Garante que o último item da lista não seja coberto pelo botão, caso o botão flutuante seja usado no futuro
-        contentContainerStyle={{ paddingBottom: 70 }}
-      />
+      <View style={styles.headerContainer}>
+        <Text style={styles.title}>Atividades</Text>
+        <TouchableOpacity style={styles.addButton} onPress={() => setActiveScreen('addEditTask')}>
+          <FontAwesome5 name="plus" size={16} color="#fff" />
+        </TouchableOpacity>
+      </View>
+      {tasks.length > 0 ? (
+        <FlatList
+          data={tasks}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          style={styles.list}
+        />
+      ) : (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>Você não tem atividades cadastradas.</Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -68,63 +50,66 @@ const TasksScreen: React.FC<TasksScreenProps> = ({ setActiveScreen }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 10,
-    backgroundColor: '#fff',
+    padding: 20,
+    backgroundColor: '#f5f5f5',
   },
-  tableHeader: {
+  headerContainer: {
     flexDirection: 'row',
-    backgroundColor: '#e9e9e9',
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    marginBottom: 5,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
   },
-  headerCell: {
+  title: {
+    fontSize: 24,
     fontWeight: 'bold',
-    textAlign: 'center',
-    fontSize: 16,
   },
-  tableRow: {
-    flexDirection: 'row',
-    backgroundColor: '#f8f8f8',
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  rowCell: {
-    textAlign: 'center',
-    fontSize: 16,
-    color: '#333',
+  addButton: {
+    backgroundColor: '#007bff',
+    borderRadius: 20,
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   list: {
     flex: 1,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    overflow: 'hidden',
-    // Removemos a margem inferior fixa, pois o botão agora está dentro da lista
   },
-  addButton: {
-    backgroundColor: '#d8f0d8',
-    borderRadius: 30,
-    justifyContent: 'center',
+  taskItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     padding: 15,
-    borderWidth: 2,
-    borderColor: '#7dd87d',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    marginBottom: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
-    marginTop: 10, // Adiciona um espaçamento entre o último item e o botão
-    marginBottom: 70, // Adiciona a margem inferior de 70, como solicitado
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
   },
-  addButtonText: {
-    color: '#34a853',
+  taskTextContainer: {
+    flex: 1,
+  },
+  taskName: {
     fontSize: 18,
     fontWeight: 'bold',
+    color: '#333',
+  },
+  taskTime: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 5,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#999',
+    textAlign: 'center',
   },
 });
 

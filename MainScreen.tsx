@@ -12,7 +12,7 @@ const ProfilePlaceholder = () => (
 // Define as props para o componente MainScreen
 interface MainScreenProps {
   // Uma função para mudar a tela ativa, agora incluindo a tela de login
-  setActiveScreen: (screen: 'tasks' | 'bills' | 'login') => void;
+  setActiveScreen: (screen: 'tasks' | 'bills' | 'login' | 'todayTasks' | 'weekTasks' | 'monthTasks' | 'upcomingBills') => void;
   // Estado para o nome do usuário
   userName: string;
   // Função para atualizar o nome do usuário
@@ -91,16 +91,16 @@ const MainScreen: React.FC<MainScreenProps> = ({
       
       {/* Contêiner de resumos de tarefas */}
       <View style={styles.summaryContainer}>
-        <TouchableOpacity style={styles.summaryBox}>
+        <TouchableOpacity style={styles.summaryBox} onPress={() => setActiveScreen('todayTasks')}>
           <Text style={styles.summaryText}>Você tem 5 atividades para hoje</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.summaryBox}>
+        <TouchableOpacity style={styles.summaryBox} onPress={() => setActiveScreen('weekTasks')}>
           <Text style={styles.summaryText}>Você tem 32 atividades para esta semana</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.summaryBox}>
+        <TouchableOpacity style={styles.summaryBox} onPress={() => setActiveScreen('monthTasks')}>
           <Text style={styles.summaryText}>Você tem 32 atividades para este mês</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.summaryBox}>
+        <TouchableOpacity style={styles.summaryBox} onPress={() => setActiveScreen('upcomingBills')}>
           <Text style={styles.summaryText}>5 contas vencem no prazo de duas semanas</Text>
         </TouchableOpacity>
       </View>

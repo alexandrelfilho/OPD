@@ -2,13 +2,25 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import React, { useState } from 'react';
 
-// Importando todos os novos componentes de tela sem a extensão .tsx
+// Importando todos os novos componentes de tela
 import LoginScreen from './LoginScreen';
 import MainScreen from './MainScreen';
 import TasksScreen from './TasksScreen';
 import AddEditTaskScreen from './AddEditTaskScreen';
 import BillsScreen from './BillsScreen';
 import AddEditBillScreen from './AddEditBillScreen';
+import TodayScreen from './TodayScreen';
+import ThisWeekScreen from './ThisWeekScreen';
+import ThisMonthScreen from './ThisMonthScreen';
+import UpcomingBillsScreen from './UpcomingBillsScreen';
+
+// Define a interface para uma atividade
+export interface ITask {
+  id: string;
+  activity: string;
+  date: string;
+  time: string;
+}
 
 // Define a interface para uma conta
 interface IBill {
@@ -19,68 +31,87 @@ interface IBill {
 }
 
 export default function App() {
-  // Novo estado para rastrear qual tela está ativa, começando pela tela de login
-  const [activeScreen, setActiveScreen] = useState<'login' | 'main' | 'tasks' | 'addEditTask' | 'bills' | 'addEditBill'>('login');
-  
-  // Estados globais para a foto de perfil e nome do usuário, gerenciados aqui e passados como props
+  const [activeScreen, setActiveScreen] = useState<'login' | 'main' | 'tasks' | 'addEditTask' | 'bills' | 'addEditBill' | 'todayTasks' | 'weekTasks' | 'monthTasks' | 'upcomingBills'>('login');
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [userName, setUserName] = useState<string>('');
 
-  // Novo estado para gerenciar a lista de contas
+  // Estados para atividades e contas
+  const [tasks, setTasks] = useState<ITask[]>([]);
+  const [selectedTask, setSelectedTask] = useState<ITask | null>(null);
   const [bills, setBills] = useState<IBill[]>([]);
-  // Novo estado para armazenar a conta selecionada para edição
   const [selectedBill, setSelectedBill] = useState<IBill | null>(null);
 
-  // Função para adicionar ou editar uma conta
+  // Funções para gerenciar atividades
+  const handleSaveTask = (taskData: Omit<ITask, 'id'>) => {
+    if (selectedTask) {
+      setTasks(
+        tasks.map((task) =>
+          task.id === selectedTask.id ? { ...task, ...taskData } : task
+        )
+      );
+      setSelectedTask(null);
+    } else {
+      const newTask = {
+        ...taskData,
+        id: Date.now().toString(),
+      };
+      setTasks([...tasks, newTask]);
+    }
+  };
+
+  const handleRemoveTask = (taskId: string) => {
+    setTasks(tasks.filter((task) => task.id !== taskId));
+    setSelectedTask(null);
+  };
+
+  const handleEditTask = (task: ITask) => {
+    setSelectedTask(task);
+    setActiveScreen('addEditTask');
+  };
+
+  // Funções para gerenciar contas
   const handleSaveBill = (billData: Omit<IBill, 'id'>) => {
     if (selectedBill) {
-      // Se há uma conta selecionada, estamos editando
       setBills(
         bills.map((bill) =>
           bill.id === selectedBill.id ? { ...bill, ...billData } : bill
         )
       );
-      setSelectedBill(null); // Limpa a conta selecionada
+      setSelectedBill(null);
     } else {
-      // Se não há conta selecionada, estamos adicionando uma nova
       const newBill = {
         ...billData,
-        id: Date.now().toString(), // Cria um ID único para a nova conta
+        id: Date.now().toString(),
       };
       setBills([...bills, newBill]);
     }
   };
 
-  // Função para remover uma conta
   const handleRemoveBill = (billId: string) => {
     setBills(bills.filter((bill) => bill.id !== billId));
     setSelectedBill(null);
   };
 
-  // Função para abrir a tela de edição com a conta selecionada
   const handleEditBill = (bill: IBill) => {
     setSelectedBill(bill);
     setActiveScreen('addEditBill');
   };
 
-  // Função para renderizar o cabeçalho dinamicamente com o botão de voltar
   const renderHeader = () => {
-    // O cabeçalho não aparece na tela de login e no painel principal
     if (activeScreen === 'login' || activeScreen === 'main') {
       return null;
     }
 
     let title = '';
-    let backScreen: 'main' | 'tasks' | 'bills' = 'main';
+    let backScreen: 'main' | 'tasks' | 'bills' | 'todayTasks' | 'weekTasks' | 'monthTasks' | 'upcomingBills' = 'main';
 
-    // Lógica para definir o título e a tela de retorno
     switch (activeScreen) {
       case 'tasks':
         title = 'Atividades';
         backScreen = 'main';
         break;
       case 'addEditTask':
-        title = 'Adicionar atividade';
+        title = selectedTask ? 'Editar atividade' : 'Adicionar atividade';
         backScreen = 'tasks';
         break;
       case 'bills':
@@ -90,6 +121,22 @@ export default function App() {
       case 'addEditBill':
         title = selectedBill ? 'Editar conta' : 'Adicionar conta';
         backScreen = 'bills';
+        break;
+      case 'todayTasks':
+        title = 'Atividades de Hoje';
+        backScreen = 'main';
+        break;
+      case 'weekTasks':
+        title = 'Atividades da Semana';
+        backScreen = 'main';
+        break;
+      case 'monthTasks':
+        title = 'Atividades do Mês';
+        backScreen = 'main';
+        break;
+      case 'upcomingBills':
+        title = 'Contas Próximas do Vencimento';
+        backScreen = 'main';
         break;
       default:
         break;
@@ -123,9 +170,16 @@ export default function App() {
           />
         );
       case 'tasks':
-        return <TasksScreen setActiveScreen={setActiveScreen} />;
+        return <TasksScreen setActiveScreen={setActiveScreen} onEditTask={handleEditTask} tasks={tasks} />;
       case 'addEditTask':
-        return <AddEditTaskScreen setActiveScreen={setActiveScreen} />;
+        return (
+          <AddEditTaskScreen
+            setActiveScreen={setActiveScreen}
+            onSaveTask={handleSaveTask}
+            selectedTask={selectedTask}
+            onRemoveTask={handleRemoveTask}
+          />
+        );
       case 'bills':
         return <BillsScreen setActiveScreen={setActiveScreen} onEditBill={handleEditBill} bills={bills} />;
       case 'addEditBill':
@@ -137,6 +191,14 @@ export default function App() {
             onRemoveBill={handleRemoveBill}
           />
         );
+      case 'todayTasks':
+        return <TodayScreen setActiveScreen={setActiveScreen} />;
+      case 'weekTasks':
+        return <ThisWeekScreen setActiveScreen={setActiveScreen} />;
+      case 'monthTasks':
+        return <ThisMonthScreen setActiveScreen={setActiveScreen} />;
+      case 'upcomingBills':
+        return <UpcomingBillsScreen setActiveScreen={setActiveScreen} bills={bills} />;
       default:
         return null;
     }
